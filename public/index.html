@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignPost — Send a signed request. Get a signed reply.</title>
+<meta name="description" content="Upload an ASL video, review the English translation, and send a clear service request. Replies come back as text and signing avatar video.">
+<style>
+:root{--ink:#14213d;--paper:#fffaf0;--accent:#1f4fd8;--accent2:#fca311;--ok:#0a7d4f;--muted:#5b6472;--card:#fff;--line:#e5ddcb}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+header{background:var(--ink);color:#fff;padding:2.2rem 1.2rem}header .wrap,main{max-width:980px;margin:auto}
+h1{font-size:2.4rem;margin:.2rem 0}.tag{font-size:1.15rem;max-width:42rem}
+main{padding:1.2rem}section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.4rem;margin:1.2rem 0}
+h2{margin-top:0}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.step{border:2px solid var(--line);border-radius:12px;padding:1rem}.step b{color:var(--accent)}
+label{font-weight:650;display:block;margin:.9rem 0 .3rem}
+input,select,textarea{width:100%;font:inherit;padding:.8rem;border:2px solid #b9c2d0;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:7rem}button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:.95rem 1.4rem;background:var(--accent);color:#fff;cursor:pointer;min-height:52px}
+button.secondary{background:#fff;color:var(--accent);border:2px solid var(--accent)}button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:4px solid var(--accent2);outline-offset:2px}
+.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}.status{font-weight:700;padding:.8rem 1rem;border-radius:10px;background:#eef3ff}
+video{width:100%;max-height:420px;background:#000;border-radius:12px}
+.seg{border-left:5px solid var(--accent2);padding:.4rem .8rem;margin:.5rem 0;background:#fffdf6}
+.case{border:2px solid var(--ok);border-radius:12px;padding:1rem}.muted{color:var(--muted)}.hidden{display:none}
+.badge{display:inline-block;background:var(--accent2);color:#14213d;font-weight:800;border-radius:999px;padding:.15rem .7rem}
+footer{padding:2rem 1.2rem;text-align:center;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="badge">Built with IRIS 5</span>
+<h1>SignPost</h1>
+<p class="tag">Send a signed request. Get a signed reply. For the clinic, landlord, repair desk, or office that has no interpreter and only takes phone calls or typed forms.</p>
+</div></header>
+<main>
+<section aria-labelledby="how">
+<h2 id="how">How it works</h2>
+<div class="steps">
+<div class="step"><b>1. Sign it</b><p>Upload a video of yourself signing in ASL. No live call, no waiting for an interpreter.</p></div>
+<div class="step"><b>2. Check it</b><p>IRIS 5 turns your signing into English. You read it, fix anything wrong, and only then send. Your words stay yours.</p></div>
+<div class="step"><b>3. Get a signed reply</b><p>The office replies in text. SignPost turns that reply into a signing avatar video, with the text kept beside it.</p></div>
+</div>
+<p class="muted">SignPost is for everyday requests. For medical, legal, or emergency matters, ask for a qualified human interpreter.</p>
+</section>
+
+<section aria-labelledby="send">
+<h2 id="send">1. Upload your signed video</h2>
+<div id="setup" class="status hidden" role="status"></div>
+<label for="video">ASL video file</label>
+<input id="video" type="file" accept="video/*">
+<video id="preview" controls class="hidden" aria-label="Your uploaded signed video"></video>
+<label for="category">What is this about?</label>
+<select id="category">
+<option>Clinic or health office</option><option>Housing or landlord</option>
+<option>Repair or maintenance</option><option>School or public office</option>
+<option>Work</option><option>Something else</option>
+</select>
+<label for="urgency">How urgent is it?</label>
+<select id="urgency"><option>Normal</option><option>Soon</option><option>Urgent</option></select>
+<label for="hint">Names or topic that may help recognition (optional)</label>
+<input id="hint" type="text" placeholder="Example: appointment, apartment 4B, Dr. Lee">
+<p><button id="translate" type="button">Translate my signing</button></p>
+<p id="status" class="status" role="status" aria-live="polite">Choose a video to begin.</p>
+</section>
+
+<section id="review" class="hidden" aria-labelledby="reviewh">
+<h2 id="reviewh">2. Check the English before sending</h2>
+<p>Machine translation can be wrong. Read every line. Edit anything that does not match what you signed.</p>
+<div id="segments" aria-label="Timed translation segments"></div>
+<label for="transcript">Your request in English (editable)</label>
+<textarea id="transcript"></textarea>
+<label><input id="consent" type="checkbox" style="width:auto"> I checked this text and I agree to share my signed video and this request with the office I choose.</label>
+<p><button id="create" type="button">Create my request case</button></p>
+</section>
+
+<section id="casebox" class="hidden" aria-labelledby="caseh">
+<h2 id="caseh">3. Your request case</h2>
+<div class="case" id="caseview"></div>
+<p class="row"><button id="copycase" type="button" class="secondary">Copy case text</button>
+<a id="vttlink" class="hidden" download="signpost-captions.vtt">Download captions (VTT)</a></p>
+</section>
+
+<section aria-labelledby="replyh">
+<h2 id="replyh">Office reply, signed back to you</h2>
+<p>When the office answers in text, paste the reply here. SignPost asks Sign-Speak to generate a signing avatar video. The written reply always stays on screen too.</p>
+<label for="reply">Reply text from the office</label>
+<textarea id="reply" placeholder="Example: Your appointment is moved to Tuesday at 10 in the morning. Please bring your insurance card."></textarea>
+<p><button id="generate" type="button">Turn this reply into signing</button></p>
+<p id="replystatus" class="status" role="status" aria-live="polite">No reply yet.</p>
+<video id="avatar" controls class="hidden" aria-label="Signing avatar video of the office reply"></video>
+</section>
+</main>
+<footer>SignPost prototype for the IRIS 5 Hackathon. Translation by Sign-Speak IRIS 5, model iris.5.glance. Signing generation by Sign-Speak.</footer>
+
+<script>
+const API='https://api.sign-speak.com/v1';
+let KEY='', captionUrl='', segments=[];
+const $=id=>document.getElementById(id);
+const setStatus=(id,t)=>{$(id).textContent=t};
+async function loadKey(){
+  try{const r=await fetch('/api/config');const j=await r.json();KEY=j.publishableKey||'';}catch(e){}
+  if(!KEY){try{const r=await fetch('config.json');const j=await r.json();KEY=j.publishableKey||'';}catch(e){}}
+  if(!KEY){$('setup').classList.remove('hidden');$('setup').textContent='Live API key is not configured on this deployment yet. The interface is ready; translation activates when the quota capped publishable key is added.';}
+}
+loadKey();
+$('video').addEventListener('change',()=>{
+  const f=$('video').files[0]; if(!f)return;
+  $('preview').src=URL.createObjectURL(f); $('preview').classList.remove('hidden');
+  setStatus('status','Video ready: '+f.name+'. Press Translate my signing.');
+});
+async function api(path,opts={}){
+  const r=await fetch(API+path,{...opts,headers:{Authorization:'Bearer '+KEY,...(opts.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error((j.error&&j.error.message)||('Request failed '+r.status));
+  return j;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function poll(path,done,label,statusId){
+  for(let i=0;i<120;i++){const j=await api(path);setStatus(statusId,label+': '+j.status);
+    if(done(j))return j; if(j.status==='failed'||j.status==='rejected')throw new Error(label+' '+j.status);
+    await sleep(3000);}
+  throw new Error(label+' timed out');
+}
+$('translate').addEventListener('click',async()=>{
+  const f=$('video').files[0];
+  if(!f){setStatus('status','Choose a video first.');return;}
+  if(!KEY){setStatus('status','API key not configured yet on this deployment.');return;}
+  $('translate').disabled=true;
+  try{
+    setStatus('status','Uploading your video…');
+    const fd=new FormData(); fd.append('purpose','input'); fd.append('file',f);
+    const file=await api('/files',{method:'POST',body:fd});
+    await poll('/files/'+file.id,j=>j.status==='ready','Checking video','status');
+    setStatus('status','IRIS 5 is reading your signing…');
+    const tr=await api('/sign/translations',{method:'POST',
+      headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},
+      body:JSON.stringify({model:'iris.5.glance',input:{file_id:file.id},response_format:'vtt',hint:$('hint').value||undefined})});
+    const done=await poll('/sign/translations/'+tr.id,j=>j.status==='completed','Translating','status');
+    segments=done.segments||[];
+    $('transcript').value=done.text||segments.map(s=>s.text).join(' ');
+    $('segments').innerHTML=segments.map(s=>'<div class="seg"><strong>'+fmt(s.start)+' – '+fmt(s.end)+'</strong><br>'+esc(s.text)+'</div>').join('');
+    if(done.caption_file&&done.caption_file.download_url){captionUrl=done.caption_file.download_url;$('vttlink').href=captionUrl;$('vttlink').classList.remove('hidden');}
+    $('review').classList.remove('hidden');
+    setStatus('status','Translation ready. Check it below before sending.');
+    $('review').scrollIntoView({behavior:'smooth'});
+  }catch(e){setStatus('status','Problem: '+e.message);}
+  $('translate').disabled=false;
+});
+function fmt(s){if(s==null)return '';const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+String(x).padStart(2,'0');}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+$('create').addEventListener('click',()=>{
+  if(!$('consent').checked){alert('Please check the text and tick the consent box first.');return;}
+  const id='SP-'+Date.now().toString(36).toUpperCase();
+  const text='SignPost case '+id+'\nCategory: '+$('category').value+'\nUrgency: '+$('urgency').value+'\nRequest: '+$('transcript').value;
+  $('caseview').innerHTML='<p><strong>Case '+id+'</strong></p><p>'+esc($('category').value)+' · '+esc($('urgency').value)+'</p><p>'+esc($('transcript').value)+'</p><p class="muted">Sender checked this English against their signed video before creating the case.</p>';
+  $('caseview').dataset.text=text;
+  localStorage.setItem('signpost-case',text);
+  $('casebox').classList.remove('hidden');$('casebox').scrollIntoView({behavior:'smooth'});
+});
+$('copycase').addEventListener('click',async()=>{await navigator.clipboard.writeText($('caseview').dataset.text||'');$('copycase').textContent='Copied';});
+$('generate').addEventListener('click',async()=>{
+  const text=$('reply').value.trim();
+  if(!text){setStatus('replystatus','Paste the office reply first.');return;}
+  if(!KEY){setStatus('replystatus','API key not configured yet on this deployment.');return;}
+  $('generate').disabled=true;
+  try{
+    setStatus('replystatus','Generating signing avatar…');
+    const g=await api('/sign/generations',{method:'POST',
+      headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},
+      body:JSON.stringify({model:'slg.3.md',input:{text},avatar:'default-female'})});
+    const done=await poll('/sign/generations/'+g.id,j=>j.status==='completed','Generating','replystatus');
+    const url=done.output&&(done.output.download_url||done.output.url);
+    if(!url)throw new Error('No video URL in response');
+    $('avatar').src=url;$('avatar').classList.remove('hidden');
+    setStatus('replystatus','Signed reply ready. Written reply stays above.');
+  }catch(e){setStatus('replystatus','Problem: '+e.message);}
+  $('generate').disabled=false;
+});
+</script>
+</body>
+</html>
